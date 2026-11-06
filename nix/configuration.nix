@@ -9,6 +9,7 @@
 
 {
   imports = [
+    ./claude-code-managed.nix
     ./services/postgresql.nix
     ./services/monitoring.nix
     ./services/caddy.nix
