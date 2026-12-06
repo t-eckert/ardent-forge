@@ -96,6 +96,9 @@ let
     ntfy       = { backend = "127.0.0.1:8090";  label = "push notifications"; };
     homefinder = { backend = "127.0.0.1:8300";  label = "Homefinder (dev)"; };
     te         = { backend = "127.0.0.1:10000"; label = "thomaseckert.dev"; };
+    # Astro dev server, started by hand from the sophiaross.me checkout with
+    # --allowed-hosts set to this node's name, or Vite refuses the request.
+    sophia     = { backend = "127.0.0.1:10010"; label = "sophiaross.me (dev)"; };
     weather    = { backend = "127.0.0.1:8091";  label = "the weather"; };
     # The Notebook's MCP door. Only /mcp is served; each caller authenticates
     # with its own token. See nix/services/notebook-door.nix.
