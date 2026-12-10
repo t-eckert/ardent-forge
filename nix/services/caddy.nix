@@ -100,6 +100,7 @@ let
     # --allowed-hosts set to this node's name, or Vite refuses the request.
     sophia     = { backend = "127.0.0.1:10010"; label = "sophiaross.me (dev)"; };
     weather    = { backend = "127.0.0.1:8091";  label = "the weather"; };
+    demosite   = { backend = "127.0.0.1:8200";  label = "demo site"; };
     # The Notebook's MCP door. Only /mcp is served; each caller authenticates
     # with its own token. See nix/services/notebook-door.nix.
     nb = {
