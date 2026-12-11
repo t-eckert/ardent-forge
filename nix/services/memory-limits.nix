@@ -68,8 +68,16 @@
   #
   # A climbing `high` counter means the throttle is doing its job. A `high`
   # counter that climbs constantly during ordinary work means it is set too low.
-  systemd.slices."user-".sliceConfig = {
-    MemoryHigh = "11G";
+  #
+  # It has to be a drop-in. systemd only applies the truncated-prefix name
+  # `user-` to drop-in directories (user-.slice.d/*.conf); a unit *file* named
+  # user-.slice is a slice of that literal name and is never read for
+  # user-1000.slice. Without asDropin NixOS writes exactly that file, and on
+  # 2026-12-11 the live slice showed MemoryHigh=infinity and `high 0` while the
+  # box went through a global OOM at a 13.95 GiB user-slice peak.
+  systemd.slices."user-" = {
+    overrideStrategy = "asDropin";
+    sliceConfig.MemoryHigh = "11G";
   };
 
   # ── 3. Pressure-based backstop ─────────────────────────────────────────────
