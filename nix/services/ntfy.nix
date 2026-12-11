@@ -13,9 +13,9 @@ in
     # with nothing in this repo to show for it. It matters more here than
     # there -- this is the path alerts take to a phone, so a silent change
     # breaks the thing that tells you other things broke. Digest as of
-    # 2026-10-15 (image built 2026-10-15, ntfy 2.31.0); resolve a new one with
+    # 2026-12-10 (image built 2026-12-08, ntfy 2.38.4); resolve a new one with
     # `skopeo inspect docker://docker.io/binwiederhier/ntfy:latest`.
-    image = "docker.io/binwiederhier/ntfy@sha256:803b2aaeb94df76c8b32ecd91039dc80b0fddb7041dcaf082b33bcdfd4ba39ad";
+    image = "docker.io/binwiederhier/ntfy@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559";
     autoStart = true;
 
     ports = [

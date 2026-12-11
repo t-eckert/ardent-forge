@@ -218,13 +218,13 @@ in {
     # the suggested sha256 in place of lib.fakeHash and rebuild.
     package = (pkgs.caddy.withPlugins {
       plugins = [
-        "github.com/tailscale/caddy-tailscale@v0.0.0-20260826180304-de41b249af4f"
+        "github.com/tailscale/caddy-tailscale@v0.0.0-20261209051128-6aee672bb174"
         "github.com/mholt/caddy-webdav@v0.0.0-20260127042217-fa2f366b0d75"
       ];
       # Combined module hash for the tailscale + webdav plugin set. If you add
       # or bump a plugin, set this to lib.fakeHash, rebuild, and paste the
       # suggested sha256 the build prints.
-      hash = "sha256-ypA1ExLFrmzYI2vYhwliKU00yGucCyCrWpNYCH05fvs=";
+      hash = "sha256-YyUjNh5/NmvvtHdhCZhu5SugJPNJDtvusJKqNqBEK5Q=";
     }).overrideAttrs (old: {
       # Stamp the tsnet version. Without it, tailscale.com/version falls back
       # to Go's VCS build info, which a -trimpath vendored build doesn't have,
