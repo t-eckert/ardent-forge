@@ -173,7 +173,8 @@ async function openHarness(database: string, events: Extension, log: Log): Promi
 		{
 			models,
 			registry,
-			onReport: (error, info) => log(`pi-durable ${info.type}: ${error instanceof Error ? error.message : String(error)}`),
+			onReport: (report) =>
+				log(`pi-durable ${report.kind}: ${report.error instanceof Error ? report.error.message : String(report.error)}`),
 		},
 		BACKGROUND_CONTEXT,
 	);
