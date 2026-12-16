@@ -242,6 +242,228 @@
         "showHeader": true,
         "sortBy": [{ "displayName": "Started", "desc": true }]
       }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Per API call (OTel events in Loki)",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 30 },
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Cost by model",
+      "description": "Spend per interval, summed from each api_request event's cost_usd. Unlike the panels above, this comes from individual calls, so it has no gap at a session's first export. Events start from 2026-12-16; sessions started before OTEL_LOGS_EXPORTER was set send none.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 31 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd | __error__=\"\" [$__auto]))",
+          "queryType": "range",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": { "mode": "normal", "group": "A" },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Cost by source",
+      "description": "main is the conversation itself, subagent is Agent and workflow fan-out, auxiliary is calls Claude Code makes on its own behalf, sdk is headless claude -p.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 31 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (query_source) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd | __error__=\"\" [$__auto]))",
+          "queryType": "range",
+          "legendFormat": "{{query_source}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": { "mode": "normal", "group": "A" },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Context re-read per call",
+      "description": "Average cache_read_tokens per API call: how much context each turn re-reads. It climbs as a session grows, and it is what most of the token count is. A high line is a session worth clearing or compacting.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 39 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "avg by (model) (avg_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_read_tokens | __error__=\"\" [$__auto]))",
+          "queryType": "range",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "stacking": { "mode": "none", "group": "A" },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Cost per call",
+      "description": "Average cost of one API call, by model.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 39 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "avg by (model) (avg_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd | __error__=\"\" [$__auto]))",
+          "queryType": "range",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "stacking": { "mode": "none", "group": "A" },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 25,
+      "type": "table",
+      "title": "Costliest sessions",
+      "description": "The 15 sessions with the most spend in the selected range, from api_request events, with how many calls they made and the average context each call re-read.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 47 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "queryType": "instant",
+          "format": "table",
+          "expr": "topk(15, sum by (session_id) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd | __error__=\"\" [$__range])))"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "queryType": "instant",
+          "format": "table",
+          "expr": "sum by (session_id) (count_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" [$__range]))"
+        },
+        {
+          "refId": "C",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "queryType": "instant",
+          "format": "table",
+          "expr": "avg by (session_id) (avg_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_read_tokens | __error__=\"\" [$__range]))"
+        },
+        {
+          "refId": "D",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "queryType": "instant",
+          "format": "table",
+          "expr": "sum by (session_id) (count_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | query_source=\"subagent\" [$__range]))"
+        }
+      ],
+      "transformations": [
+        { "id": "joinByField", "options": {"byField": "session_id", "mode": "outer"} },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "exclude",
+            "match": "any",
+            "filters": [{"fieldName": "Value #A", "config": {"id": "isNull", "options": {}}}]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true, "Time 1": true, "Time 2": true, "Time 3": true, "Time 4": true },
+            "indexByName": { "session_id": 0, "Value #A": 1, "Value #B": 2, "Value #D": 3, "Value #C": 4 },
+            "renameByName": {
+              "session_id": "Session",
+              "Value #A": "Cost",
+              "Value #B": "Calls",
+              "Value #D": "Subagent calls",
+              "Value #C": "Avg context re-read"
+            }
+          }
+        },
+        { "id": "sortBy", "options": {"sort": [{"field": "Cost", "desc": true}]} }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Cost" },
+            "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "decimals", "value": 2}]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Avg context re-read" },
+            "properties": [{"id": "unit", "value": "short"}, {"id": "decimals", "value": 0}]
+          }
+        ]
+      },
+      "options": { "showHeader": true }
     }
   ]
 }
