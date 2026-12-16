@@ -515,7 +515,7 @@
       }
     }
 
-    // ── Claude Code metrics ───────────────────────────────────────────────
+    // ── Claude Code metrics and events ────────────────────────────────────
     // Claude Code is the one thing on the box that cannot be scraped: sessions
     // are processes that start and end, so there is no stable endpoint to point
     // Prometheus at. It pushes OTLP instead, and this is the landing pad.
@@ -540,12 +540,33 @@
 
       output {
         metrics = [otelcol.processor.batch.claude_code.input]
+        logs    = [otelcol.processor.batch.claude_code.input]
       }
     }
 
     otelcol.processor.batch "claude_code" {
       output {
         metrics = [otelcol.exporter.prometheus.claude_code.input]
+        logs    = [otelcol.exporter.otlphttp.claude_code_events.input]
+      }
+    }
+
+    // Claude Code's events (OTEL_LOGS_EXPORTER=otlp in ~/.claude/settings.json):
+    // one record per API request, tool result, user prompt and so on. The
+    // metrics only give running totals per session; api_request carries the
+    // tokens and cost of each call, which is what says where a session's
+    // spend went.
+    //
+    // Sent to Loki's own OTLP endpoint rather than through
+    // otelcol.exporter.loki, so the attributes land as structured metadata
+    // (event_name, session_id, model, cost_usd, ...) instead of a JSON body,
+    // and only service_name="claude-code" becomes a label. session_id as a
+    // label would be a stream per session.
+    //
+    //   {service_name="claude-code"} | event_name="api_request"
+    otelcol.exporter.otlphttp "claude_code_events" {
+      client {
+        endpoint = "http://127.0.0.1:3100/otlp"
       }
     }
 
