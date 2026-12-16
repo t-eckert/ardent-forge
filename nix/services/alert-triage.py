@@ -14,6 +14,11 @@ import json, os, re, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
 
 NTFY        = os.environ.get("AT_NTFY", "http://127.0.0.1:8090/ardent-forge")
+# Where verdicts are reported. Not the alerts topic: a report that a fix is
+# waiting for review has to look different from one more alert, or it is read
+# as noise. Until December 2026 they shared a topic and two fix PRs sat
+# unmerged for days.
+FIXES       = os.environ.get("AT_FIXES", "http://127.0.0.1:8090/ardent-forge-fixes")
 STATE_DIR   = os.environ.get("AT_STATE_DIR",
                              os.path.expanduser("~/.local/state/alert-triage"))
 STATE_PATH  = os.path.join(STATE_DIR, "state.json")
@@ -28,6 +33,14 @@ BASE_BRANCH = "main"
 MAX_RUNS_PER_DAY      = int(os.environ.get("AT_MAX_RUNS", "8"))
 MAX_PRS_PER_DAY       = int(os.environ.get("AT_MAX_PRS", "1"))
 SIGNATURE_COOLDOWN_H  = int(os.environ.get("AT_COOLDOWN_H", "24"))
+# Grafana re-sends a firing alert every day while it stays firing. If it has
+# not resolved since the last triage, it is the same episode: a fresh run reads
+# the same logs and reaches the same verdict (user@2741 was triaged four days
+# running). Re-triage an unresolved episode only after this long, in case
+# something new has joined it.
+EPISODE_RETRIAGE_H    = int(os.environ.get("AT_EPISODE_RETRIAGE_H", "72"))
+# Remind about a triage PR still open after this long, and again each period.
+PR_REMIND_H           = int(os.environ.get("AT_PR_REMIND_H", "24"))
 
 def now(): return datetime.now(timezone.utc)
 def today(): return now().strftime("%Y-%m-%d")
@@ -215,9 +228,50 @@ def run_claude(msg, sig, may_pr, timeout_s=900):
         verdict["pr_url"], verdict["pr_note"] = open_pr(branch, verdict)
     return verdict, out
 
-def notify(text, title):
-    subprocess.run(["curl", "-s", "--max-time", "15", "-H", f"Title: {title}",
-                    "-d", text[:1500], NTFY], capture_output=True, timeout=30)
+def notify(text, title, tags="mag", click=None, priority="default"):
+    cmd = ["curl", "-s", "--max-time", "15", "-H", f"Title: {title}",
+           "-H", f"Tags: {tags}", "-H", f"Priority: {priority}"]
+    if click:
+        # Tapping the notification opens the PR.
+        cmd += ["-H", f"Click: {click}"]
+    subprocess.run(cmd + ["-d", text[:1500], FIXES], capture_output=True, timeout=30)
+
+# How each tier is titled on the phone: what it needs from Thomas, not the tier
+# code. T3 with a PR and T4 need him; the rest are for the record.
+def report_heading(tier, has_pr):
+    if has_pr:              return "Fix ready for review", "wrench", "high"
+    if tier == "T4":        return "Needs you", "raising_hand", "high"
+    if tier == "T0":        return "Not real", "zzz", "low"
+    return "Diagnosed", "mag", "default"
+
+def remind_open_prs(st):
+    """Nudge about triage PRs still open. They are the whole output of a T3
+    run, and an unmerged one leaves the box exactly as broken as before."""
+    for sig, rec in st.get("signatures", {}).items():
+        pr = rec.get("last_pr")
+        if not pr or rec.get("pr_closed"):
+            continue
+        opened = rec.get("pr_opened_at")
+        if not opened:
+            continue  # predates this check; nothing to measure from
+        age_h = (now() - datetime.fromisoformat(opened)).total_seconds() / 3600
+        last = rec.get("pr_reminded_at")
+        since_h = (now() - datetime.fromisoformat(last)).total_seconds() / 3600 if last else None
+        if age_h < PR_REMIND_H or (since_h is not None and since_h < PR_REMIND_H):
+            continue
+        r = subprocess.run(["gh", "pr", "view", pr, "--json", "state,title"],
+                           capture_output=True, text=True, timeout=60)
+        try:
+            info = json.loads(r.stdout)
+        except Exception:
+            continue  # gh unavailable this time; try on a later poll
+        if info.get("state") != "OPEN":
+            rec["pr_closed"] = True
+            continue
+        notify(f"{info.get('title', pr)}\n\nOpen {age_h / 24:.1f} days. Until it is "
+               f"merged, the fault behind '{sig}' is still live.\n\n{pr}",
+               "Fix still waiting for review", "hourglass", pr, "high")
+        rec["pr_reminded_at"] = now().isoformat()
 
 def main():
     dry = "--dry-run" in sys.argv
@@ -240,6 +294,10 @@ def main():
     for m in fresh:
         sig = signature(m)
         ok, why = classify(m)
+        if "RESOLVED" in (m.get("title") or "").upper():
+            # Ends the episode, so the next firing is triaged as new.
+            st.setdefault("signatures", {}).setdefault(sig, {})["resolved_at"] = \
+                datetime.fromtimestamp(int(m.get("time", 0)), timezone.utc).isoformat()
         if not ok:
             print(f"  SKIP  {sig!r}: {why}")
             seen.add(m["id"]); continue
@@ -250,6 +308,13 @@ def main():
             age_h = (now() - datetime.fromisoformat(last)).total_seconds() / 3600
             if age_h < SIGNATURE_COOLDOWN_H:
                 print(f"  SKIP  {sig!r}: cooldown, handled {age_h:.1f}h ago (<{SIGNATURE_COOLDOWN_H}h)")
+                seen.add(m["id"]); continue
+            resolved = rec.get("resolved_at")
+            ongoing = not resolved or (datetime.fromisoformat(resolved)
+                                       < datetime.fromisoformat(last))
+            if ongoing and age_h < EPISODE_RETRIAGE_H:
+                print(f"  SKIP  {sig!r}: repeat of an episode triaged {age_h:.1f}h ago, "
+                      f"not resolved since (<{EPISODE_RETRIAGE_H}h)")
                 seen.add(m["id"]); continue
 
         if daily["runs"] >= MAX_RUNS_PER_DAY:
@@ -279,6 +344,9 @@ def main():
             print(f"  -> would invoke triage for: {sig}")
         return 0
 
+    remind_open_prs(st)
+    save_state(st)
+
     for m, sig in acted:
         may_pr = daily["prs"] < MAX_PRS_PER_DAY
         print(f"  -> triaging {sig!r} (may_pr={may_pr})")
@@ -287,12 +355,16 @@ def main():
         pr = verdict.get("pr_url")
         print(f"     verdict: tier={tier} real={verdict.get('real')} pr={pr} ({verdict.get('pr_note', 'no PR budget')})")
         print(f"     {verdict.get('summary','')[:300]}")
+        rec = st["signatures"][sig]
         if pr:
             daily["prs"] += 1
-            st["signatures"][sig]["last_pr"] = pr
-        st["signatures"][sig]["last_tier"] = tier
-        notify(f"{verdict.get('summary','(no summary)')}" + (f"\n\nPR: {pr}" if pr else ""),
-               f"triage {tier}: {sig}")
+            rec.update(last_pr=pr, pr_opened_at=now().isoformat())
+            rec.pop("pr_closed", None); rec.pop("pr_reminded_at", None)
+        rec["last_tier"] = tier
+        heading, tags, prio = report_heading(tier, bool(pr))
+        notify(f"{verdict.get('summary','(no summary)')}\n\nTier {tier}"
+               + (f". Review: {pr}" if pr else ""),
+               f"{heading}: {sig}", tags, pr, prio)
         st.setdefault("daily", {})[today()] = daily
         save_state(st)
     return 0

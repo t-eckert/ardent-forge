@@ -80,13 +80,26 @@ three weeks and the useful information was in the failure, not the restart.
 
 Diagnose (T1) unless the cause matches a known code fault, in which case T3.
 
+The `remedies` system timer (`nix/services/remedies.py`) already runs
+`reset-failed` on a failed `user@<uid>.service` whose uid has no passwd entry,
+every five minutes. If that is the only failed unit, it is already handled: T0.
+
 ---
 
 ## root filesystem above 80%
 
 **T4 escalate, always.** Report the largest consumers and stop. Deleting to free
 space unattended is not worth the risk of removing something that mattered.
-Journals are the usual culprit (`journalctl --disk-usage`).
+Journals were once the usual culprit (`journalctl --disk-usage`); since
+autumn 2026 it has been Galley's per-lane Cargo target dirs,
+`~/.cache/galley-agent-target-g*`, 20-28 GB each.
+
+Two things already act on those, so check them before reporting: the daily
+`galley-cache-prune` user timer removes dirs idle for three days, and the
+`remedies` system timer removes dirs idle for one day once / passes 90%. Their
+runs are in `journalctl --user -u galley-cache-prune` and
+`journalctl -u remedies`. If / is still high after them, say what the space is
+instead, since it is something those do not cover.
 
 ---
 

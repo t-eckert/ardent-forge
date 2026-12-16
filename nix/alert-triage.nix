@@ -42,6 +42,9 @@ in
         "AT_REPO_URL=https://github.com/t-eckert/ardent-forge.git"
         "AT_PLAYBOOK=${./services/alert-triage-playbook.md}"
         "AT_NTFY=http://127.0.0.1:8090/ardent-forge"
+        # Verdicts go to their own topic, so "a fix is waiting for you" does
+        # not read as one more alert.
+        "AT_FIXES=http://127.0.0.1:8090/ardent-forge-fixes"
         # One PR a day. A bad night is then one thing to unwind, not several.
         "AT_MAX_PRS=1"
         "AT_MAX_RUNS=8"

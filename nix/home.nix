@@ -11,6 +11,8 @@
     "${dotfiles}/nix/home"
     # Unattended triage of alerts that reach ntfy
     ./alert-triage.nix
+    # Daily removal of idle Galley Cargo target dirs, so / does not fill
+    ./galley-cache-prune.nix
     # Daily weather refresh for the Notebook's logs
     ./add-weather.nix
     # Weekly screenshots of every Galley page, into the tailnet gallery

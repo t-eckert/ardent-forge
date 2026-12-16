@@ -27,6 +27,7 @@
     ./services/smartd.nix
     ./services/samba.nix
     ./services/deploy.nix
+    ./services/remedies.nix
   ];
 
   # ── System ──────────────────────────────────────────────
