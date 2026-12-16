@@ -51,8 +51,18 @@ let
         problem="a git operation ($marker) has been in progress for over five minutes, so syncshot has stopped syncing. Resolve it by hand in ${notebookDir}."
       fi
     done
-    if ! systemctl is-active --quiet ardent-forge-notebook-sync.service; then
-      problem="ardent-forge-notebook-sync is not running, so the Notebook is not syncing."
+    # A deploy or a reboot stops the loop for a few seconds, and a check that
+    # lands in that window used to alert and then clear on the next run. So it
+    # has to be down on two checks in a row, five minutes apart, the same grace
+    # the git markers above get.
+    down="$STATE_DIRECTORY/down-since"
+    if systemctl is-active --quiet ardent-forge-notebook-sync.service; then
+      rm -f "$down"
+    else
+      [ -e "$down" ] || touch "$down"
+      if [ -n "$(find "$down" -mmin +4)" ]; then
+        problem="ardent-forge-notebook-sync has not been running for over five minutes, so the Notebook is not syncing."
+      fi
     fi
 
     send() {

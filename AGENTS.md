@@ -63,11 +63,45 @@ Formatting is nixfmt-rfc-style, but only some files have been through it. Match 
 | `marimo` | Headless marimo on :2718 against `~/Repos/lab`, exposed as `lab.<tailnet>` |
 | `thomaseckert-dev` | Astro dev server on :10000, exposed as `te.<tailnet>` |
 | `samba-smbd` | The home directory (dotfiles hidden) and the drop folder as SMB shares, `smb://ardent-forge.<tailnet>/home` and `/drop`. One user, password set by hand with `smbpasswd`; tailnet addresses only |
-| `ardent-forge-notebook-sync` | Clones `t-eckert/Notebook` to `/data/ardent-forge/notebook` and runs syncshot every 30s, from the `syncshot` flake input, the same source the Mac runs. On a conflict it stops syncing until resolved by hand, and `notebook-sync-check` sends an ntfy alert after five minutes |
+| `ardent-forge-notebook-sync` | Clones `t-eckert/Notebook` to `/data/ardent-forge/notebook` and runs syncshot every 30s, from the `syncshot` flake input, the same source the Mac runs. On a conflict it stops syncing until resolved by hand; `notebook-sync-check` sends an ntfy alert once a conflict or a stopped loop has lasted five minutes |
 | `notebook-door` | The Notebook's MCP door at `nb.<tailnet>/mcp`, on :8095: per-caller tokens and grants, a deny list, and writes committed by syncshot as their caller. Code in `notebook-door/`; its grants are `/etc/ardent-forge/notebook-door.json`, placed by hand. Starts only once that file exists |
 | `workspace-init` | Clones the repos in the `workspace-repos` 1Password note into `~/Repos/github.com/owner/repo` at boot, keeping a copy of the list in `/var/lib/workspace-init/repos`. Re-run with `af repos sync` |
+| `ardent-forge-lab-sync` | syncshot for `~/Repos/lab`, the marimo notebooks, every 60s |
+| `opencode` | OpenCode's server and web UI on :4096, exposed as `code.<tailnet>`. Interactive, paired by hand with `opencode pair` |
+| `crucible-*` | Slices with default-deny egress plus a per-profile allowlist proxy, for workloads that should not reach the open network (`nix/services/crucible.nix`) |
+| `smartd` | NVMe health; posts straight to ntfy, so the warning does not depend on Prometheus |
+| `af-rebuild` | The deploy timer (see "Working on this repo") |
+| `remedies` | Known fixes for known failures, every 5 minutes as root. See "Alerts and self-healing" |
+
+`nix/services/memory-limits.nix` adds no unit: it sets zram, a `MemoryHigh` on the user slice and systemd-oomd as a pressure-based backstop. `nix/services/galley.nix` is deliberately empty; Galley's dev stack runs from its own repo.
 
 Adding a tailnet host is a single entry in `csApps` in `nix/services/caddy.nix` — that drives the tsnet node, the vhost, and the landing-page listing together. Don't use `tailscale serve`; it conflicts with Caddy's management of the host domain.
+
+User units (home-manager, run under the user's lingering manager; inspect with `systemctl --user`):
+
+| Unit | What |
+|---|---|
+| `alert-triage` | Every 10 minutes, hands new Grafana alerts to `claude -p` to diagnose, and opens a PR when it finds a fix. See "Alerts and self-healing" |
+| `galley-cache-prune` | Daily: removes Galley's per-lane Cargo target dirs idle for 3 days |
+| `add-weather` | Daily at 05:00: `claude -p /add-weather` in the Notebook |
+| `galley-snapshots` | Weekly screenshots of every Galley page, served at `galley-snapshots.<tailnet>` |
+| `claude-rc@<repo>` | `claude remote-control` servers, one per repo, enabled by hand (`nix/remote-control.nix`); `claude-rc-reap` hourly |
+
+## Alerts and self-healing
+
+Three ntfy topics, on `ntfy.<tailnet>`:
+
+- `ardent-forge`: alerts. Grafana's rules (`nix/services/monitoring.nix`), smartd, and `notebook-sync-check`.
+- `ardent-forge-fixes`: what the box did or wants done about them: `alert-triage`'s verdicts and PRs, and each action `remedies` takes. Tapping a "Fix ready for review" opens the PR.
+- `ardent-forge-deploys`: deploy results.
+
+The path from an alert:
+
+1. **`remedies`** (root, `nix/services/remedies.py`) handles the known cases mechanically, with no model involved. It runs `reset-failed` on a failed `user@<uid>.service` whose user is gone, and removes Galley target dirs idle for a day once `/` passes 90%. Pause it with `touch /var/lib/remedies/PAUSED`.
+2. **`alert-triage`** (user, `nix/alert-triage.nix`) gives each new firing alert to `claude -p` with `nix/services/alert-triage-playbook.md`. It has no sudo and cannot push. If it commits a fix in its own clone, the runner builds it and opens a PR from a `triage/*` branch. Limits are in code: 8 runs and 1 PR a day, no re-triage within 72h of an alert that has not resolved since its last run, a reminder for a PR open more than a day. Verdicts are kept in `~/.local/state/alert-triage/verdicts/`. Pause it with `touch ~/.local/state/alert-triage/PAUSED`.
+3. **Thomas** merges the PR, which deploys it, or act on a "Needs you".
+
+A failure that keeps coming back belongs in `remedies.py` (if the fix is safe to run unattended) or in the playbook (if it needs judgement), not in a fourth triage of the same thing.
 
 ## Secrets
 

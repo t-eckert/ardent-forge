@@ -269,10 +269,13 @@ def main():
                "default", rev, "warning")
     else:
         notify(f"Deployed {short}", f"{subject}\n\nTook {took}s.", "low", rev, "white_check_mark")
-    if reboot and st.get("reboot_notified") != new:
+    # Keyed by the boot files, not the system path: every deploy makes a new
+    # system, so keying on it repeated this after each deploy until a reboot.
+    boot = "|".join(os.path.realpath(f"{new}/{p}") for p in ("kernel", "initrd", "kernel-modules"))
+    if reboot and st.get("reboot_notified") != boot:
         notify("Reboot pending", "The booted kernel differs from the deployed one. Reboot when convenient.",
                "default", rev, "arrows_counterclockwise")
-        st["reboot_notified"] = new
+        st["reboot_notified"] = boot
     save_state(st)
     log(f"deployed {short} in {took}s" + (f"; newly failing: {', '.join(newly_failed)}" if newly_failed else ""))
     return 0
