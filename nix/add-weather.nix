@@ -32,14 +32,17 @@ in
     };
     Service = {
       Type = "oneshot";
-      # A user unit does not source the login shell, so claude (~/.local/bin)
-      # and the per-user profile have to be put on PATH explicitly.
+      # A user unit does not source the login shell, so the tools claude runs
+      # (curl, jq, python3) have to be put on PATH explicitly.
       Environment = [
         "PATH=${config.home.homeDirectory}/.local/bin:/run/current-system/sw/bin:/etc/profiles/per-user/${config.home.username}/bin"
       ];
       WorkingDirectory = notebook;
+      # claude itself is named by absolute path: systemd looks up a bare
+      # ExecStart name on its own built-in search path, not the PATH set in
+      # Environment= above, so "claude" alone fails with 203/EXEC.
       ExecStart = lib.escapeShellArgs [
-        "claude" "-p" "/add-weather"
+        "${config.home.homeDirectory}/.local/bin/claude" "-p" "/add-weather"
         "--allowedTools" (lib.concatStringsSep "," allowed)
         "--disallowedTools" (lib.concatStringsSep "," denied)
       ];
