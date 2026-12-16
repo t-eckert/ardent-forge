@@ -19,6 +19,8 @@
     ./remote-control.nix
     # Claude Code skills and hook scripts for this box, installed under ~/.claude
     ./claude-code.nix
+    # remote-open: $BROWSER / xdg-open that open URLs on the Mac
+    ./remote-open.nix
   ];
 
   home = {
