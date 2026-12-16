@@ -29,6 +29,7 @@
     ./services/samba.nix
     ./services/deploy.nix
     ./services/remedies.nix
+    ./services/agents.nix
   ];
 
   # ── System ──────────────────────────────────────────────

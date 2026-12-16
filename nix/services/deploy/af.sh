@@ -22,6 +22,7 @@ Box
   config show|edit        show or edit /etc/ardent-forge/locals.json; edit deploys after
   repos list|sync         the repos workspace-init clones into ~/Repos/github.com
   repos add|remove o/r    edit that list (in 1Password) and sync
+  agents [list|--json]    the coding agents running now and what each is doing
 
 Development (in your checkout)
   build                   build the system from the checkout, as the pre-push hook does
@@ -219,6 +220,7 @@ case "$cmd" in
   build) cmd_build ;;
   update) cmd_update "$@" ;;
   pins) cmd_pins "$@" ;;
+  agents) exec /run/current-system/sw/bin/agents "$@" ;;
   help | -h | --help) usage ;;
   *)
     usage >&2

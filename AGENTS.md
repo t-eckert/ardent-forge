@@ -29,6 +29,7 @@ af log [N]               # deploy journal
 af config show|edit      # /etc/ardent-forge/locals.json; edit deploys after
 af repos list|sync       # repos workspace-init clones into ~/Repos/github.com
 af repos add|remove o/r  # edit that list (a 1Password note) and sync
+af agents [--json]       # coding agents running now and what each is doing
 ```
 
 Updating an input is a change like any other: `af update dotfiles` after pushing to t-eckert/dotfiles, then commit the lock and push. Nothing updates inputs on its own.
@@ -49,6 +50,7 @@ Formatting is nixfmt-rfc-style, but only some files have been through it. Match 
 - `nix/claude-code-managed.nix` — box-wide Claude Code policy in `/etc/claude-code/managed-settings.json`, read by every `claude` process however it was started. Holds the SessionStart hook that logs each session to the journal for the Claude Code dashboard
 - `nix/services/*.nix` — one module per service
 - `grafana/dashboards/` — dashboard JSON, read live off this checkout by Grafana's file provider
+- `nix/services/agents.py` — the `agents` command and the agent registry's rules (see "Agents" below). `nix/services/agents.nix` is its system half, `nix/agents.nix` its user half, `nix/pi-extensions/` the Pi adapter
 - `notebook-door/` — the Notebook's MCP door, plain TypeScript on Node 24 with no runtime dependencies (`cd notebook-door && npm test`)
 - `implementer/` — the Forge's coding agent: a Linear agent that turns a delegated ticket into a pull request from a fenced Podman session. Its design is `implementer/docs/design.md`. Anything specific to one repo it works on lives in that repo, never here, and so does the list of repos
 
@@ -103,6 +105,18 @@ The path from an alert:
 3. **Thomas** merges the PR, which deploys it, or act on a "Needs you".
 
 A failure that keeps coming back belongs in `remedies.py` (if the fix is safe to run unattended) or in the playbook (if it needs judgement), not in a fourth triage of the same thing.
+
+## Agents
+
+`agents` (or `af agents`) lists every coding agent running on the box, with its state: `working`, `waiting` (on a person), `idle` (done, waiting for a prompt), or `running` (alive, nothing finer reported). The "Agents" Grafana dashboard shows the same over time, from `/run/agent-metrics/agents.prom`, which the `agents-export` user service rewrites every 15 seconds for node-exporter.
+
+The registry is a directory, `/run/user/<uid>/agents`, of one JSON file per agent, written by:
+
+- Claude Code: the `agent-registry` hook (`nix/claude-hooks/`), registered by hand in `~/.claude/settings.json` like the other hooks.
+- Pi: the `agent-registry` extension (`nix/pi-extensions/`).
+- Anything else: `agents run NAME -- CMD`, which runs CMD in its own scope under `agents.slice` and gives it `AGENT_ID`, so it can report `agents set working` and the like.
+
+Entries whose process has gone are dropped on the next read. A process scan lists agents that never registered (Claude Code, Pi, OpenCode, Codex) as `unregistered`. The details are in `nix/services/agents.py`. To track a new kind of agent, give it an adapter that calls `agents set`, or add it to `kind_of()` so the scan finds it.
 
 ## Secrets
 

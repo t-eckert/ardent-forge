@@ -23,6 +23,8 @@
     ./claude-code.nix
     # remote-open: $BROWSER / xdg-open that open URLs on the Mac
     ./remote-open.nix
+    # The agent registry's export service and Pi extension (`agents`)
+    ./agents.nix
   ];
 
   home = {
