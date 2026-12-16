@@ -46,6 +46,7 @@ Formatting is nixfmt-rfc-style, but only some files have been through it. Match 
 - `nix/hardware.nix` — Bee Link specifics. Mounts are by **label**, not UUID; don't paste in a raw `nixos-generate-config` dump
 - `nix/home.nix` — home-manager: the dotfiles home env plus the toolchains this box needs (uv, pyright, rust-analyzer, playwright, cargo-watch) and the OpenSSL/Prisma/Playwright env they depend on
 - `nix/claude-code.nix` — installs each directory under `nix/claude-skills/` into `~/.claude/skills` and each script under `nix/claude-hooks/` into `~/.claude/hooks`. These are the skills and hooks that only make sense on this box; edit them here, not in place. Hook scripts are registered by hand in `~/.claude/settings.json`
+- `nix/claude-code-managed.nix` — box-wide Claude Code policy in `/etc/claude-code/managed-settings.json`, read by every `claude` process however it was started. Holds the SessionStart hook that logs each session to the journal for the Claude Code dashboard
 - `nix/services/*.nix` — one module per service
 - `grafana/dashboards/` — dashboard JSON, read live off this checkout by Grafana's file provider
 - `notebook-door/` — the Notebook's MCP door, plain TypeScript on Node 24 with no runtime dependencies (`cd notebook-door && npm test`)
