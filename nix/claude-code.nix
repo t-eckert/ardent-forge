@@ -15,7 +15,10 @@
 # on a fresh install the entries are added by hand. zellij-attention runs as
 # `mark` on Stop and Notification, as `mark ask` on PreToolUse matching
 # AskUserQuestion|ExitPlanMode, and as `clear` on UserPromptSubmit,
-# PostToolUse and SessionEnd.
+# PostToolUse and SessionEnd. agent-registry (the `agents` registry, see
+# nix/services/agents.py) runs with no arguments on SessionStart,
+# UserPromptSubmit, PreToolUse matching AskUserQuestion|ExitPlanMode,
+# PostToolUse, PermissionRequest, Notification, Stop and SessionEnd.
 #
 # Every file is forced. Without it home-manager refuses to switch when a
 # file that differs is already at the target, so a copy edited in place on

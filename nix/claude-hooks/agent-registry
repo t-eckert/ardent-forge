@@ -1,0 +1,7 @@
+#!/bin/sh
+# Report this Claude Code session's state to the agent registry. The mapping
+# from hook events to states is claude_state() in nix/services/agents.py.
+# Does nothing, successfully, where `agents` is not installed.
+agents=/run/current-system/sw/bin/agents
+[ -x "$agents" ] || exit 0
+exec "$agents" claude-hook
