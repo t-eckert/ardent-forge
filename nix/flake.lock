@@ -99,11 +99,11 @@
         "redpanda-tap": "redpanda-tap"
       },
       "locked": {
-        "lastModified": 1797392529,
-        "narHash": "sha256-B0SvQ0Q3EU36CS+Bomp8YAHH109+DQLVV8978NPqHTY=",
+        "lastModified": 1797731696,
+        "narHash": "sha256-XTAcIY/9QmL9ClZdwC+k0ijY28CAdgbmUNQ3+C5Dh7E=",
         "owner": "t-eckert",
         "repo": "dotfiles",
-        "rev": "abf4220438c46e62256515145c7dd4c93633fbe6",
+        "rev": "0bafbfb33bacd95632379a6da5c55073791b2202",
         "type": "github"
       },
       "original": {
