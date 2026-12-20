@@ -6,9 +6,9 @@ Guidance for coding agents working in this repository. `CLAUDE.md` imports this 
 
 Ardent Forge is the NixOS configuration for a single Bee Link box, reached over Tailscale. It exists to be a good place to do development work: a full toolchain preinstalled, long-running Claude Code sessions over SSH/mosh, dev servers shared to the tailnet, and monitoring so it's clear what the box is doing.
 
-It is mostly a config repo: the only thing that "runs" it is `nixos-rebuild`, and there is no CI. The one application is the implementer in `implementer/`, the Forge's coding agent, a TypeScript project with its own tests (`cd implementer && npm test`). It is not deployed yet.
+It is mostly a config repo: the only thing that "runs" it is `nixos-rebuild`, and there is no CI. The one application is `notebook-door/`, the Notebook's MCP door, with its own tests (`cd notebook-door && npm test`).
 
-The repo used to also host an agentic task-management platform (a Python backend and a SvelteKit UI). That was removed on 2026-08-03. Its coding half is being rebuilt as `implementer/`. If you find a reference to `forge/`, `ui/`, `uv run forge`, port 7030, or a `FORGE_*` env var, it's residue — delete it.
+The repo used to also host an agentic task-management platform (a Python backend and a SvelteKit UI), removed on 2026-08-03, and then `implementer/`, a general coding agent meant to replace its coding half, removed on 2026-12-20. Agents work better built for one project, inside that project's repo and permissions, than as one agent for the whole box. If you find a reference to `forge/`, `ui/`, `implementer/`, `uv run forge`, port 7030, or a `FORGE_*` env var, it's residue — delete it.
 
 ## Working on this repo
 
@@ -36,7 +36,9 @@ Updating an input is a change like any other: `af update dotfiles` after pushing
 
 `--impure` is mandatory: `nix/flake.nix` reads `/etc/ardent-forge/locals.json` by absolute path.
 
-Host values are not in the repo. `/etc/ardent-forge/locals.json` (root-owned) holds the username, tailnet domain and SSH keys, read by the build as plain JSON; `nix/locals.example.json` is its committed template, so keep the two in sync when adding a field. The workspace repo list is not on the box or in the repo at all: it is the `workspace-repos` Secure Note in the `Ardent Forge` 1Password vault (one `owner/repo` per line), because this repo is public and private repo names should not land here by accident. workspace-init reads it at runtime and the build never sees it. Never commit repo names to stand in for it.
+Host values are not in the repo. `/etc/ardent-forge/locals.json` (root-owned) holds the username, tailnet domain and SSH keys, and optionally `hostName`, read by the build as plain JSON; `nix/locals.example.json` is its committed template, so keep the two in sync when adding a field. The workspace repo list is not on the box or in the repo at all: it is the `workspace-repos` Secure Note in the `Ardent Forge` 1Password vault (one `owner/repo` per line), because this repo is public and private repo names should not land here by accident. workspace-init reads it at runtime and the build never sees it. Never commit repo names to stand in for it.
+
+Anything that names the machine (`networking.hostName`, the Loki `host` label, ntfy titles, the Samba server string) uses `locals.hostName`, never a literal. It defaults to the first label of `tailnetDomain`. The flake output, `nixosConfigurations.ardent-forge`, names the configuration rather than the machine, so it stays the same on every box. The same goes for the `/etc/ardent-forge` and `/data/ardent-forge` paths and the `ardent-forge*` ntfy topics: they name the project.
 
 Formatting is nixfmt-rfc-style, but only some files have been through it. Match the file you're editing rather than reformatting it wholesale in an unrelated change.
 
@@ -52,7 +54,6 @@ Formatting is nixfmt-rfc-style, but only some files have been through it. Match 
 - `grafana/dashboards/` — dashboard JSON, read live off this checkout by Grafana's file provider
 - `nix/services/agents.py` — the `agents` command and the agent registry's rules (see "Agents" below). `nix/services/agents.nix` is its system half, `nix/agents.nix` its user half, `nix/pi-extensions/` the Pi adapter
 - `notebook-door/` — the Notebook's MCP door, plain TypeScript on Node 24 with no runtime dependencies (`cd notebook-door && npm test`)
-- `implementer/` — the Forge's coding agent: a Linear agent that turns a delegated ticket into a pull request from a fenced Podman session. Its design is `implementer/docs/design.md`. Anything specific to one repo it works on lives in that repo, never here, and so does the list of repos
 
 ## Services
 

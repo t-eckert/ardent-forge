@@ -10,7 +10,7 @@ that reasons badly can still only do what this file permits: the caps, the
 cooldown and the synthetic-alert filter are enforced in code, and the model is
 never asked to respect them.
 """
-import json, os, re, subprocess, sys, time
+import json, os, re, socket, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
 
 NTFY        = os.environ.get("AT_NTFY", "http://127.0.0.1:8090/ardent-forge")
@@ -27,6 +27,7 @@ PLAYBOOK    = os.environ.get("AT_PLAYBOOK", "alert-triage-playbook.md")
 # It is reset to origin/main before every run.
 CLONE       = os.environ.get("AT_CLONE", os.path.join(STATE_DIR, "ardent-forge"))
 REPO_URL    = os.environ.get("AT_REPO_URL", "https://github.com/t-eckert/ardent-forge.git")
+HOST        = socket.gethostname()
 BASE_BRANCH = "main"
 
 # Mechanical guardrails.
@@ -168,7 +169,7 @@ def open_pr(branch, verdict):
     return pr.stdout.strip().splitlines()[-1], "opened"
 
 def build_prompt(msg, sig, verdict_path, may_pr, branch):
-    return f"""You are the unattended alert-triage run on ardent-forge. A Grafana
+    return f"""You are the unattended alert-triage run on {HOST}. A Grafana
 alert fired and reached ntfy. Triage it.
 
 ALERT
