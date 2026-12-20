@@ -24,6 +24,9 @@ let
   ownerRepo = lib.removeSuffix ".git" (lib.removePrefix "https://github.com/" repoUrl);
   # The development checkout, in the ~/Repos/github.com layout workspace-init uses.
   devCheckout = "/home/${locals.username}/Repos/github.com/${ownerRepo}";
+  # The flake output to build, nixosConfigurations.<host>. It names the
+  # configuration every Forge shares, not this machine (that is
+  # locals.hostName), so it stays the same on every box.
   host = "ardent-forge";
   # Deploy reports have their own topic: alert-triage polls the alerts topic
   # and would start a triage run for every deploy message there.

@@ -69,9 +69,9 @@ let
       curl -s --max-time 10 -H "Title: $1" -H "Tags: $2" -d "$3" http://127.0.0.1:8090/ardent-forge || true
     }
     if [ -n "$problem" ] && [ ! -e "$alerted" ]; then
-      send "Notebook sync stuck on ardent-forge" "warning,notebook" "$problem" && touch "$alerted"
+      send "Notebook sync stuck on ${locals.hostName}" "warning,notebook" "$problem" && touch "$alerted"
     elif [ -z "$problem" ] && [ -e "$alerted" ]; then
-      send "Notebook syncing again on ardent-forge" "white_check_mark,notebook" "The Forge's Notebook is syncing again." && rm -f "$alerted"
+      send "Notebook syncing again on ${locals.hostName}" "white_check_mark,notebook" "The Forge's Notebook is syncing again." && rm -f "$alerted"
     fi
   '';
 in {

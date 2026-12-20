@@ -1,5 +1,5 @@
 # nix/services/smartd.nix
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, locals, ... }:
 
 let
   # smartd's NixOS module always injects its own "-m <nomailer> -M exec
@@ -22,7 +22,7 @@ let
     # are irrelevant here; the message arrives on stdin.
     body="$(${pkgs.coreutils}/bin/cat)"
     ${pkgs.curl}/bin/curl -s --max-time 10 \
-      -H "Title: SMART warning on ''${SMARTD_DEVICESTRING:-ardent-forge}" \
+      -H "Title: SMART warning on ''${SMARTD_DEVICESTRING:-${locals.hostName}}" \
       -H "Priority: urgent" \
       -H "Tags: rotating_light,floppy_disk" \
       -d "$body" \

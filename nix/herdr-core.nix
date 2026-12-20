@@ -2,7 +2,7 @@
 #
 # herdr-core (`hc`), the terminal runtime the Herdr Mac app connects to. It is a
 # separate program from `herdr`, the TUI in systemPackages beside it: the Mac
-# runs `hc machine add ardent-forge`, which needs an hc on this box new enough
+# runs `hc machine add <hostName>`, which needs an hc on this box new enough
 # to talk to its own.
 #
 # nixpkgs carries herdr-core but lags the Mac app (0.1.15 against 0.1.20 when

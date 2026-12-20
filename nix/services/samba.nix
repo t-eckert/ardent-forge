@@ -47,7 +47,7 @@ in
 
     settings = {
       global = {
-        "server string" = "ardent-forge";
+        "server string" = locals.hostName;
         "server role" = "standalone server";
 
         # Tailscale's address ranges and loopback, by address so it holds

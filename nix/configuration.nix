@@ -98,7 +98,7 @@
   networking.nftables.enable = true;
 
   networking = {
-    hostName = "ardent-forge";
+    hostName = locals.hostName;
     interfaces.enp1s0.useDHCP = true;
     nameservers = [
       "1.1.1.1"

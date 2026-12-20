@@ -56,7 +56,15 @@
       # reads. It is plain JSON, read as data, so a bad file cannot run code
       # during evaluation. See nix/locals.example.json. Reading an absolute
       # path is why every build of this flake needs --impure.
-      locals = builtins.fromJSON (builtins.readFile /etc/ardent-forge/locals.json);
+      rawLocals = builtins.fromJSON (builtins.readFile /etc/ardent-forge/locals.json);
+      # The machine's own name. Optional: it defaults to the first label of
+      # tailnetDomain, which is this machine's name on the tailnet. Modules use
+      # locals.hostName for anything that names the machine; the flake output
+      # below names this configuration, which every Forge shares.
+      locals = rawLocals // {
+        hostName = rawLocals.hostName
+          or (builtins.head (nixpkgs.lib.splitString "." rawLocals.tailnetDomain));
+      };
     in {
     nixosConfigurations.ardent-forge = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";

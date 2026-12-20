@@ -251,7 +251,7 @@
                   expr = ''sum(node_systemd_unit_state{state="failed"})'';
                   gt = 0;
                   for_ = "5m";
-                  summary = "A systemd unit on ardent-forge is in the failed state.";
+                  summary = "A systemd unit on ${locals.hostName} is in the failed state.";
                 })
                 (promRule {
                   uid = "af-disk-filling";
@@ -408,7 +408,7 @@
   environment.etc."alloy/config.alloy".text = ''
     loki.source.journal "journal" {
       max_age       = "12h"
-      labels        = { host = "ardent-forge" }
+      labels        = { host = "${locals.hostName}" }
       relabel_rules = loki.relabel.journal.rules
       forward_to    = [loki.process.dev_suite.receiver]
     }
