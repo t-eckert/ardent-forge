@@ -17,6 +17,8 @@
     ./add-weather.nix
     # Weekly screenshots of every Galley page, into the tailnet gallery
     ./galley-snapshots.nix
+    # Weekly check of Galley's repo prose against the Notebook, into Linear
+    ./galley-drift-audit.nix
     # claude remote-control servers, one per repo (instances enabled on the box)
     ./remote-control.nix
     # Claude Code skills and hook scripts for this box, installed under ~/.claude
