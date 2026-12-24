@@ -89,6 +89,7 @@ User units (home-manager, run under the user's lingering manager; inspect with `
 | `galley-cache-prune` | Daily: removes Galley's per-lane Cargo target dirs idle for 3 days |
 | `add-weather` | Daily at 05:00: `claude -p /add-weather` in the Notebook |
 | `galley-drift-audit` | Saturday at 04:40: `claude -p` runs Galley's drift-auditor and files its findings as one Linear ticket |
+| `improvement-loop` | Nightly at 01:30: runs the improvement loop of the repo cloned by hand at `~/.local/state/improvement-loop/runner`, which opens pull requests there. Pause it with `touch ~/.local/state/improvement-loop/PAUSED` |
 | `galley-snapshots` | Weekly screenshots of every Galley page, served at `galley-snapshots.<tailnet>` |
 | `claude-rc@<repo>` | `claude remote-control` servers, one per repo, enabled by hand (`nix/remote-control.nix`); `claude-rc-reap` hourly |
 
