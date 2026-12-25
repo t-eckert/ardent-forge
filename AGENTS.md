@@ -89,6 +89,7 @@ User units (home-manager, run under the user's lingering manager; inspect with `
 | `galley-cache-prune` | Daily: removes Galley's per-lane Cargo target dirs idle for 3 days |
 | `add-weather` | Daily at 05:00: `claude -p /add-weather` in the Notebook |
 | `galley-drift-audit` | Saturday at 04:40: `claude -p` runs Galley's drift-auditor and files its findings as one Linear ticket |
+| `galley-grind` | Nightly at 01:00: opens a Zellij tab in the `galley` session running an interactive Claude Code session that works Galley's tickets labelled `Grind` to pull requests |
 | `galley-snapshots` | Weekly screenshots of every Galley page, served at `galley-snapshots.<tailnet>` |
 | `claude-rc@<repo>` | `claude remote-control` servers, one per repo, enabled by hand (`nix/remote-control.nix`); `claude-rc-reap` hourly |
 
