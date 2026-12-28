@@ -34,7 +34,8 @@ in {
       EnvironmentFile = "/etc/ardent-forge/op-token";
       ExecStart = pkgs.writeShellScript "pocket-wiki-start" ''
         set -eu
-        POCKETWIKI_TOKEN=$(${pkgs._1password-cli}/bin/op read "op://Ardent Forge/pocket-wiki-token/credential")
+        # --cache=false, or op leaves a daemon running in this unit.
+        POCKETWIKI_TOKEN=$(${pkgs._1password-cli}/bin/op read --cache=false "op://Ardent Forge/pocket-wiki-token/credential")
         export POCKETWIKI_TOKEN
         unset OP_SERVICE_ACCOUNT_TOKEN
         exec ${pkgs.python313}/bin/python3 -I ${pocket-wiki}/server/pocketwiki.py \
