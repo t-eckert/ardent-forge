@@ -38,6 +38,12 @@
       flake = false;
     };
 
+    # The server half of the e-reader's wiki app. See nix/services/pocket-wiki.nix.
+    pocket-wiki = {
+      url = "github:t-eckert/pocket-wiki";
+      flake = false;
+    };
+
     # Pins flake-parts' system enumeration for the inputs above. Nothing else
     # should follow this -- it exists to keep a transitive dependency from
     # evaluating platforms this machine will never build for.
@@ -48,7 +54,7 @@
 
   # systems-linux is declared purely to be followed by a transitive input; it
   # is never referenced here, hence the ellipsis.
-  outputs = { self, nixpkgs, home-manager, dotfiles, syncshot, ... }:
+  outputs = { self, nixpkgs, home-manager, dotfiles, syncshot, pocket-wiki, ... }:
     let
       # Host values (username, tailnet domain, SSH keys) live outside the repo,
       # in a root-owned file placed on the box, so the repo carries no one's
@@ -68,7 +74,7 @@
     in {
     nixosConfigurations.ardent-forge = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
-      specialArgs = { inherit dotfiles locals syncshot; };
+      specialArgs = { inherit dotfiles locals syncshot pocket-wiki; };
       modules = [
         ./hardware.nix
         ./configuration.nix

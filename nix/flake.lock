@@ -311,6 +311,22 @@
         "type": "github"
       }
     },
+    "pocket-wiki": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798421727,
+        "narHash": "sha256-zI0yhxxSenNChu9GS6vq2afPj0cxs9lwSQZeg39HvzE=",
+        "owner": "t-eckert",
+        "repo": "pocket-wiki",
+        "rev": "cb9de6a7b604ad83b8647e9838abee73a871d1d1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "t-eckert",
+        "repo": "pocket-wiki",
+        "type": "github"
+      }
+    },
     "redpanda-tap": {
       "flake": false,
       "locked": {
@@ -332,6 +348,7 @@
         "dotfiles": "dotfiles",
         "home-manager": "home-manager_2",
         "nixpkgs": "nixpkgs",
+        "pocket-wiki": "pocket-wiki",
         "syncshot": "syncshot",
         "systems-linux": "systems-linux"
       }

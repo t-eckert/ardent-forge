@@ -17,6 +17,7 @@
     ./services/the-weather.nix
     ./services/notebook-sync.nix
     ./services/notebook-door.nix
+    ./services/pocket-wiki.nix
     ./services/marimo.nix
     ./services/opencode.nix
     ./services/lab-sync.nix
