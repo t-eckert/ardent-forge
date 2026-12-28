@@ -18,7 +18,8 @@ in {
   systemd.services.pocket-wiki = {
     description = "Pocket Wiki, the Wiki for the e-reader";
     wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" "ardent-forge-notebook-sync.service" ];
+    after = [ "network-online.target" "ardent-forge-notebook-sync.service" "pocket-wiki-token.service" ];
+    requires = [ "pocket-wiki-token.service" ];
     wants = [ "network-online.target" ];
     unitConfig.ConditionPathIsDirectory = wiki;
 
@@ -29,15 +30,11 @@ in {
       # The Notebook clone is readable only by its owner and group.
       User = locals.username;
       Group = "users";
-      # OP_SERVICE_ACCOUNT_TOKEN, to read the one secret below. The server
-      # itself is started without it.
-      EnvironmentFile = "/etc/ardent-forge/op-token";
+      LoadCredential = "token:/run/pocket-wiki-token/token";
       ExecStart = pkgs.writeShellScript "pocket-wiki-start" ''
         set -eu
-        # --cache=false, or op leaves a daemon running in this unit.
-        POCKETWIKI_TOKEN=$(${pkgs._1password-cli}/bin/op read --cache=false "op://Ardent Forge/pocket-wiki-token/credential")
+        POCKETWIKI_TOKEN=$(cat "$CREDENTIALS_DIRECTORY/token")
         export POCKETWIKI_TOKEN
-        unset OP_SERVICE_ACCOUNT_TOKEN
         exec ${pkgs.python313}/bin/python3 -I ${pocket-wiki}/server/pocketwiki.py \
           --root ${wiki} --host 0.0.0.0 --port ${toString port}
       '';
@@ -54,6 +51,38 @@ in {
       CapabilityBoundingSet = "";
       RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ];
       MemoryMax = "256M";
+    };
+  };
+
+  # Fetches the reader's token from 1Password each time pocket-wiki starts. It is
+  # its own unit because op leaves a daemon behind that holds the service account
+  # token, even with --cache=false: systemd kills it when this unit finishes, and
+  # the server, which listens on the LAN, never shares a unit with that token.
+  systemd.services.pocket-wiki-token = {
+    description = "Fetch the token for Pocket Wiki";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    environment.HOME = "/tmp";
+    serviceConfig = {
+      Type = "oneshot";
+      User = locals.username;
+      Group = "users";
+      EnvironmentFile = "/etc/ardent-forge/op-token";
+      RuntimeDirectory = "pocket-wiki-token";
+      RuntimeDirectoryMode = "0700";
+      RuntimeDirectoryPreserve = true;
+      UMask = "0077";
+      ExecStart = pkgs.writeShellScript "pocket-wiki-token" ''
+        set -eu
+        ${pkgs._1password-cli}/bin/op read "op://Ardent Forge/pocket-wiki-token/credential" \
+          > "$RUNTIME_DIRECTORY/token"
+      '';
+      # direct: pocket-wiki keeps waiting through a retry instead of failing.
+      Restart = "on-failure";
+      RestartMode = "direct";
+      RestartSec = 30;
+      PrivateTmp = true;
+      NoNewPrivileges = true;
     };
   };
 
